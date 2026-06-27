@@ -3347,6 +3347,7 @@ class Makera(RelativeLayout):
                     self.update_recent_local_dir_list(str(os.path.abspath('./gcodes')))
 
     def update_recent_local_dir_list(self, new_dir):
+        print(f"DEBUG: I am trying to process: {new_dir}")
         if new_dir in self.recent_local_dir_list:
             if self.recent_local_dir_list[0] == new_dir:
                 return
@@ -3893,8 +3894,45 @@ class Makera(RelativeLayout):
         self.input_popup.txt_content.password = True
         self.input_popup.confirm = self.connectToWiFi
         self.input_popup.open(self)
-
+    # rbeard-ewa  Hack to put OneDrive upload button in  
     # -----------------------------------------------------------------------
+    def upload_from_onedrive(self):
+        import os
+        import platform
+        
+        # 1. Safety check: Only run this OS-level hack on Windows
+        if platform.system() != "Windows":
+            self.show_message_popup("OneDrive upload is only supported on Windows.", False)
+            return
+
+        import tkinter as tk
+        from tkinter import filedialog
+
+        # 2. Launch the silent tkinter window
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes('-topmost', True)
+        
+        onedrive_path = os.environ.get('ONEDRIVE', 'C:\\')
+        
+        filepath = filedialog.askopenfilename(
+            initialdir=onedrive_path,
+            title="Select CNC File from OneDrive",
+            filetypes=[("G-Code Files", "*.nc;*.cnc;*.gcode"), ("All Files", "*.*")]
+        )
+        root.destroy()
+
+        # 3. If you picked a file, hand it off to the existing upload machinery
+        if filepath:
+            self.file_popup.local_rv.curr_selected_file = filepath
+            
+            # This triggers the existing Carvera overwrite warnings and upload progress bar
+            if not self.file_popup.firmware_mode:
+                self.check_upload_and_select()
+            else:
+                self.check_and_upload()
+    # -----------------------------------------------------------------------
+    # End of OneDrive Hack
     def check_and_upload(self):
         filepath = self.file_popup.local_rv.curr_selected_file
         filename = os.path.basename(os.path.normpath(filepath))
@@ -5043,7 +5081,12 @@ class Makera(RelativeLayout):
                 self.coord_system_data_view.main_text = wcs_description
             else:
                 self.coord_system_data_view.main_text = coord_system_name
-            self.coord_system_data_view.minr_text = coord_system_name
+            # ewabob put out angle when WCS rotated    
+            if abs(rotation_angle) > 0.001:
+                self.coord_system_data_view.minr_text = f"R: {rotation_angle:.3f}°"
+            else:
+                self.coord_system_data_view.minr_text = coord_system_name
+           # end of ewabob    
             self.coord_system_data_view.scale = 80.0 if abs(rotation_angle) > 0.01 else 100.0
             
             # Update WCS Settings popup if it's open
@@ -6432,7 +6475,8 @@ def load_constants():
 
     SHORT_LOAD_TIMEOUT = 3  # s
     WIFI_LOAD_TIMEOUT = 30 # s
-    HEARTBEAT_TIMEOUT = 5
+    HEARTBEAT_TIMEOUT = 10  # rbeard-ewa HACK see if it keeps the connection more
+    # HEARTBEAT_TIMEOUT = 5
     MAX_TOUCH_INTERVAL = 0.15
     GCODE_VIEW_SPEED = 1
 

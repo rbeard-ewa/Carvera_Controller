@@ -2681,6 +2681,16 @@
                         disabled: not root.local_rv.curr_selected_file or root.local_rv.curr_selected_is_dir
                         on_release:
                             app.root.check_and_upload()
+
+ #rbeard-ewa hack to put in a OneDrive button to upload files
+                    Button:
+                        size_hint_x: None
+                        width: '100dp'
+                        text: tr._("OneDrive")
+                        on_release:
+                            app.root.upload_from_onedrive()   
+ # end of OneDrive hack
+
                     Button:
                         id: btn_upload_and_select
                         size_hint_x: None
